@@ -37,6 +37,60 @@ docker compose up -d
 
 Si venías de la versión con LocalStack, usa `docker compose up -d --remove-orphans` para detener los contenedores `aws-local` y `dynamodb-admin`. Después puedes borrar `.docker/.volumes/aws` y las variables `LOCALSTACK_*` de tu `.env`: ya no se usan.
 
+## Ecosistema local completo (pruebas manuales)
+
+`scripts/local.sh` levanta todo Faclab en esta máquina, en modo desarrollo: los servicios de este
+repositorio, faclab-core en Docker con recarga en caliente (`db`, `api`, `worker`), faclab-invoicing en
+el host (API y worker por separado, como en producción) y faclab-web (Vite). Los cuatro repositorios
+van en la misma carpeta (o en `FACLAB_WORKSPACE`). Se usa en la campaña de pruebas previa a producción.
+
+```bash
+scripts/local.sh up                 # levanta lo que falte, con las migraciones de core e invoicing
+scripts/local.sh status             # salud de cada servicio y las URLs
+scripts/local.sh logs core-api      # sigue el log de un servicio
+scripts/local.sh restart core-worker  # el worker del core no se recarga solo
+scripts/local.sh down               # detiene todo; los datos quedan
+scripts/local.sh reset              # bases, almacenamiento y Kafka desde cero (pide escribir BORRAR)
+```
+
+Servicios: `core-api`, `core-worker`, `core-db`, `invoicing-api`, `invoicing-worker`, `web`, `kafka`,
+`kafka-ui`, `invoicing-db`, `object-storage`, `mailpit`. Los logs y PID de los procesos del host quedan
+en `.local/` (no versionado).
+
+| Servicio | URL |
+|---|---|
+| Web (consola de plataforma en `/platform`) | http://localhost:5173 |
+| API de core (documentación) | http://localhost:3000/docs |
+| API de faclab-invoicing | http://localhost:3173 |
+| Mailpit | http://localhost:8025 |
+| Kafka UI | http://localhost:9091 |
+
+**Más cerca de producción que `make dev`, sin tocar ningún `.env`.** Core corre con
+`local/core.override.yml`: segundo factor obligatorio para el rol ADMIN, Kafka encendido, correo de
+cotizaciones a Mailpit y webhooks a un receptor de esta máquina. faclab-invoicing corre con
+`local/invoicing.env`: correo de facturas a Mailpit y el SRI siempre en celcer (el script quita
+`SRI_TEST_*_WSDL`, las del simulador). Ningún correo llega a un cliente real.
+
+**`reset`** se niega si el `ENVIRONMENT` de core no es `local`. Antes de borrar:
+
+1. Muestra y guarda los **últimos secuenciales** por establecimiento, punto de emisión y tipo (`01`
+   factura, `04` nota de crédito). celcer recuerda cada número que autorizó: después del reset, los
+   secuenciales iniciales de la empresa nueva se fijan desde el siguiente.
+2. Respalda las dos bases con `pg_dump` en `~/faclab-respaldos/<fecha>/` (`FACLAB_BACKUP_DIR`), junto
+   con `secuenciales.tsv`.
+
+Después borra y recrea la base de core (`make db-roles` y `make upgrade`) y la de faclab-invoicing
+(`init-invoicing-db.sh` y sus migraciones), las exportaciones de datos, el volumen de Garage, el de
+Kafka (los tópicos se crean de nuevo) y los correos de Mailpit. Comprueba que no quede ninguna empresa,
+ningún usuario ni ningún emisor, y que el único plan sea `ilimitado`. El primer operador se crea con
+`make platform args="operator-create ..."` en faclab-core. Sin terminal, `FACLAB_RESET_CONFIRM=BORRAR`
+confirma el borrado.
+
+Para volver a una base respaldada: `docker exec -i db pg_restore -U postgres -d faclab --clean <
+~/faclab-respaldos/<fecha>/faclab-core.dump` (y lo mismo con `invoicing-db` y `faclab_invoicing`).
+
+SigNoz y el Collector quedan fuera (memoria): se encienden aparte, como se describe abajo.
+
 ## Estructura del proyecto
 
 ```
@@ -50,6 +104,7 @@ faclab-infra/
 │                               # versiones por entorno, matriz de compatibilidad y despliegue (S8.2)
 ├── garage/
 │   └── garage.toml             # Configuracion de Garage (un nodo, sin replicacion); también la de producción
+├── local/                      # Lo que scripts/local.sh agrega a core e invoicing (sin secretos)
 ├── observability/
 │   ├── otel-collector/
 │   │   ├── config.yaml            # Configuración del OTel Collector (receptores, redacción, envío a SigNoz)
@@ -64,6 +119,7 @@ faclab-infra/
 │   ├── collector-redaction-test.py # Prueba que el Collector borra las claves sensibles (CI)
 │   ├── create-topics.sh        # Crea los tópicos de Kafka con varias particiones
 │   ├── init-invoicing-db.sh    # Crea el rol y las bases de faclab-invoicing
+│   ├── local.sh                # Todo el ecosistema local para pruebas manuales (up, status, logs, reset)
 │   ├── release.sh              # Prepara una versión (CHANGELOG) y la etiqueta (S8.2)
 │   ├── signoz.sh               # SigNoz local (up, down, status, config) y dashboards y alertas (check, sync, verify)
 │   └── signoz-sync.py          # Sincroniza canales, dashboards y alertas con la API de SigNoz

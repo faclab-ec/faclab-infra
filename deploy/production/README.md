@@ -290,16 +290,25 @@ Comprueba:
 
 **Venta y factura.** En el navegador, en `https://app.<dominio>`:
 
-1. Crea la empresa con `make provision-tenant` del core, desde la imagen:
+1. Crea el primer operador de la plataforma. No pertenece a ninguna empresa; la contraseña se pide dos
+   veces en la terminal (con `-e OPERATOR_PASSWORD`, exportada en el shell, si no hay terminal):
+   ```bash
+   sudo deploy/production/scripts/stack.sh compose run --rm --no-deps core-migrate \
+     python -m src.platform_console.cli operator-create --username ... --email ... --full-name ... --by <quién>
+   ```
+   Entra a `https://app.<dominio>/platform` y configura su segundo factor (guía de alta de empresas del
+   core, `docs/onboarding-guide.md`).
+2. Crea la empresa desde la consola (**Empresas → Nueva empresa**) o con `make provision-tenant` del
+   core, desde la imagen:
    ```bash
    sudo deploy/production/scripts/stack.sh compose run --rm --no-deps core-migrate \
      python -m src.tenancy.provision --ruc ... --legal-name ... --admin-username ... --admin-email ...
    ```
    Necesita `PROVISION_ADMIN_PASSWORD`: pásala con `-e PROVISION_ADMIN_PASSWORD`, exportada en el
    shell, nunca en la línea de comandos.
-2. Entra con ese usuario.
-3. En Facturación, configura el emisor en el **ambiente de pruebas** del SRI y sube su certificado.
-4. Abre turno en la caja, haz una venta con factura y espera a que la factura quede **AUTORIZADA** y
+3. Entra con el administrador de la empresa.
+4. En Facturación, configura el emisor en el **ambiente de pruebas** del SRI y sube su certificado.
+5. Abre turno en la caja, haz una venta con factura y espera a que la factura quede **AUTORIZADA** y
    el RIDE se pueda descargar. Eso prueba Kafka, el SRI y Garage.
 
 ## Operación
