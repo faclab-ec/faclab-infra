@@ -49,6 +49,7 @@ scripts/local.sh up                 # levanta lo que falte, con las migraciones 
 scripts/local.sh status             # salud de cada servicio y las URLs
 scripts/local.sh logs core-api      # sigue el log de un servicio
 scripts/local.sh restart core-worker  # el worker del core no se recarga solo
+scripts/local.sh stop kafka         # detiene un servicio para probar una falla; `up` lo levanta otra vez
 scripts/local.sh down               # detiene todo; los datos quedan
 scripts/local.sh reset              # bases, almacenamiento y Kafka desde cero (pide escribir BORRAR)
 ```
@@ -119,7 +120,7 @@ faclab-infra/
 │   ├── collector-redaction-test.py # Prueba que el Collector borra las claves sensibles (CI)
 │   ├── create-topics.sh        # Crea los tópicos de Kafka con varias particiones
 │   ├── init-invoicing-db.sh    # Crea el rol y las bases de faclab-invoicing
-│   ├── local.sh                # Todo el ecosistema local para pruebas manuales (up, status, logs, reset)
+│   ├── local.sh                # Todo el ecosistema local para pruebas manuales (up, status, logs, stop, reset)
 │   ├── release.sh              # Prepara una versión (CHANGELOG) y la etiqueta (S8.2)
 │   ├── signoz.sh               # SigNoz local (up, down, status, config) y dashboards y alertas (check, sync, verify)
 │   └── signoz-sync.py          # Sincroniza canales, dashboards y alertas con la API de SigNoz
