@@ -19,6 +19,10 @@ RUN xcaddy build "v${CADDY_VERSION}" \
 
 FROM caddy:${CADDY_VERSION}-alpine
 
+# The Alpine fixes the base image doesn't have yet (busybox and OpenSSL in December 2026): the
+# image scan fails on a HIGH with a fix (S9.3), like faclab-web's image, which also upgrades
+RUN apk upgrade --no-cache
+
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 
 # The configuration is mounted by the compose file (Caddyfile and tls-*.caddy in /etc/caddy)
