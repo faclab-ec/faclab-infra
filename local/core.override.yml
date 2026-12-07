@@ -1,0 +1,22 @@
+# scripts/local.sh: faclab-core in the local QA stack, closer to production than `make dev`.
+# Only settings, never secrets: faclab-core's .env keeps the rest (databases, keys).
+x-qa-environment: &qa-environment
+  # The second factor of an administrator, like production (config/local.py leaves it empty)
+  AUTH_TWO_FACTOR_REQUIRED_ROLES: ADMIN
+  # Sales go to faclab-invoicing through the outbox and Kafka
+  KAFKA_ENABLED: "true"
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  # Quotes by email: every message stays in Mailpit (http://localhost:8025), none is delivered
+  EMAIL_ENABLED: "true"
+  EMAIL_FROM: notificaciones@faclab.local
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  SMTP_REQUIRE_TLS: "false"
+  # A webhook receiver on this machine (area 18 of the test matrix)
+  WEBHOOK_ALLOW_PRIVATE_URLS: "true"
+
+services:
+  api:
+    environment: *qa-environment
+  worker:
+    environment: *qa-environment
