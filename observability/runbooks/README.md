@@ -49,12 +49,20 @@ Los nombres y contactos de turno se definen con el despliegue (S8.6) y no van en
 
 ## Comandos de referencia
 
-- **faclab-core**, en su repositorio:
-  - `make outbox-failed` y `make outbox-retry ids="..." by=<quién>`;
-  - `make dead-letters` y `make reprocess-dead-letter id=<id> by=<quién>`;
-  - `docker compose logs -f api worker`.
-- **faclab-invoicing**:
-  - `npm run cli -- dead-letters` y `npm run cli -- dead-letter-reprocess --id <id> --by <quién>`;
+En el servidor, desde el checkout de este repositorio, la CLI de cada servicio corre dentro de su
+worker, que ya tiene la configuración: `sudo deploy/production/scripts/stack.sh compose exec <worker> …`.
+
+- **faclab-core**, CLI `python -m src.background.cli` en `core-worker`:
+  - `outbox-failed` y `outbox-retry <ids> --by <quién>` (o `--all`);
+  - `dead-letters` y `dead-letter-reprocess <id> --by <quién>`;
+  - por ejemplo, `sudo deploy/production/scripts/stack.sh compose exec core-worker python -m src.background.cli dead-letters`;
+  - logs: `sudo deploy/production/scripts/stack.sh compose logs -f core-api core-worker`;
+  - en local, desde su repositorio: `make outbox-failed`, `make outbox-retry ids="..." by=<quién>`,
+    `make dead-letters`, `make reprocess-dead-letter id=<id> by=<quién>` y `docker compose logs -f api worker`.
+- **faclab-invoicing**, CLI `node dist/cli.js` en `invoicing-worker` (la imagen no trae npm):
+  - `dead-letters` y `dead-letter-reprocess --id <id> --by <quién>` (o `--all`);
+  - por ejemplo, `sudo deploy/production/scripts/stack.sh compose exec invoicing-worker node dist/cli.js dead-letters`;
+  - en local, desde su repositorio: `npm run cli -- <comando>`;
   - `GET /api/invoicing/status` (estado del emisor de una empresa);
   - `POST /api/invoices/retry`.
 - **Kafka**:

@@ -21,10 +21,11 @@ La alerta sigue activa mientras queden pendientes.
 
 ## Diagnóstico
 
-1. Listar los mensajes:
-   - outbox del core: `make outbox-failed`, que muestra el último error de cada uno;
-   - dead letters del core: `make dead-letters`;
-   - dead letters de facturación: `npm run cli -- dead-letters`.
+1. Listar los mensajes con la CLI de cada servicio (cómo correrla en el servidor y en local:
+   [comandos de referencia](README.md#comandos-de-referencia)):
+   - outbox del core: `outbox-failed`, que muestra el último error de cada uno;
+   - dead letters del core: `dead-letters`;
+   - dead letters de facturación: `dead-letters` de la suya.
 2. Leer el error de cada uno:
    - **De datos:** un mensaje mal formado, una versión de contrato desconocida o una empresa que
      no existe. No se arregla reintentando.
@@ -34,9 +35,9 @@ La alerta sigue activa mientras queden pendientes.
 ## Acción
 
 - **Error transitorio**, ya resuelto:
-  - outbox: `make outbox-retry ids="<ids>" by=<quién>`, o `ids=--all`;
-  - dead letters del core: `make reprocess-dead-letter id=<id> by=<quién>`;
-  - de facturación: `npm run cli -- dead-letter-reprocess --id <id> --by <quién>`, o `--all`.
+  - outbox: `outbox-retry <ids> --by <quién>`, o `--all`;
+  - dead letters del core: `dead-letter-reprocess <id> --by <quién>`;
+  - de facturación: `dead-letter-reprocess --id <id> --by <quién>`, o `--all`.
 - **Error de datos:** no reprocesar a ciegas. Abrir un issue con el mensaje y el error, corregir el
   productor y decidir caso por caso. Una venta sin factura se puede volver a pedir desde el core
   (`POST /api/admin/sales/{id}/request-invoice`, el reenvío).

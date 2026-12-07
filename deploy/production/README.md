@@ -393,8 +393,10 @@ Antes de depender de un plan gratuito, leer sus términos: algunos lo limitan a 
 
 Sin SigNoz no se ven: facturas atascadas o certificados de firma por vencer (hay que leer las tablas de
 negocio y `faclab_monitor` solo ve estadísticas), la tasa de errores 5xx, la latencia del POS ni las
-trazas. Son los que vuelven con la telemetría. Mientras tanto: `make outbox-failed`,
-`make dead-letters` y `GET /api/admin/invoice-discrepancies` en faclab-core, a mano.
+trazas. Son los que vuelven con la telemetría. Mientras tanto, a mano: `outbox-failed` y
+`dead-letters` de la CLI del core, `dead-letters` de la de invoicing (cómo correrlas en el servidor:
+[comandos de referencia](../../observability/runbooks/README.md#comandos-de-referencia)) y
+`GET /api/admin/invoice-discrepancies` en faclab-core.
 
 ## Despliegue continuo
 
