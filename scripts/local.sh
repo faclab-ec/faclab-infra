@@ -12,6 +12,7 @@
 #   scripts/local.sh status              # health of every service and the URLs
 #   scripts/local.sh logs <service>      # follow a service's log
 #   scripts/local.sh restart <service>   # core-worker doesn't reload by itself
+#   scripts/local.sh stop <service>      # stop one service (a failure to test); `up` brings it back
 #   scripts/local.sh down                # stop everything (the data stays)
 #   scripts/local.sh reset               # empty databases, storage and Kafka (asks to type BORRAR)
 #
@@ -296,6 +297,20 @@ cmd_restart() {
   docker restart "$container"
 }
 
+cmd_stop() {
+  local name="${1:-}"
+  [[ -n "$name" ]] || fail "stop <service>"
+  if is_process "$name"; then
+    stop_process "$name"
+  else
+    local container
+    container="$(container_of "$name")" || fail "unknown service '$name'"
+    log "Stopping $name"
+    docker stop "$container" > /dev/null
+  fi
+  log "$name stopped: scripts/local.sh up brings it back"
+}
+
 cmd_down() {
   local name
   for name in web invoicing-worker invoicing-api; do stop_process "$name"; done
@@ -405,6 +420,7 @@ main() {
     status) cmd_status ;;
     logs) cmd_logs "$@" ;;
     restart) cmd_restart "$@" ;;
+    stop) cmd_stop "$@" ;;
     down) cmd_down ;;
     reset) cmd_reset ;;
     *)
