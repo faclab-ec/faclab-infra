@@ -56,7 +56,9 @@ scripts/local.sh reset              # bases, almacenamiento y Kafka desde cero (
 
 Servicios: `core-api`, `core-worker`, `core-db`, `invoicing-api`, `invoicing-worker`, `web`, `kafka`,
 `kafka-ui`, `invoicing-db`, `object-storage`, `mailpit`. Los logs y PID de los procesos del host quedan
-en `.local/` (no versionado).
+en `.local/` (no versionado), y también su carpeta temporal (`TMPDIR=.local/tmp`): macOS borra lo que
+pasa días sin usarse en la suya, y ts-node-dev guarda ahí el archivo auxiliar que necesita mientras
+corre. Sin él, faclab-invoicing falla al recargar después de días encendido.
 
 | Servicio | URL |
 |---|---|

@@ -34,6 +34,9 @@ WEB_DIR="$WORKSPACE/faclab-web"
 STATE_DIR="$INFRA_DIR/.local"
 LOG_DIR="$STATE_DIR/logs"
 PID_DIR="$STATE_DIR/pids"
+# The host processes' TMPDIR: macOS deletes what sits unused for days in its own, and ts-node-dev
+# keeps its compiled helper there for the whole run (QA FQA-H-16)
+TMP_DIR="$STATE_DIR/tmp"
 BACKUP_ROOT="${FACLAB_BACKUP_DIR:-$HOME/faclab-respaldos}"
 INFRA_PROJECT="${INFRA_PROJECT:-faclab-infra}"
 
@@ -144,7 +147,7 @@ start_process() {
   [[ -z "$taken" ]] || fail "port $port is taken by '$taken': stop it before starting $name"
   log "Starting $name (log: .local/logs/$name.log)"
   set -m
-  (cd "$dir" && exec nohup "$@") > "$LOG_DIR/$name.log" 2>&1 < /dev/null &
+  (cd "$dir" && export TMPDIR="$TMP_DIR" && exec nohup "$@") > "$LOG_DIR/$name.log" 2>&1 < /dev/null &
   echo $! > "$PID_DIR/$name.pid"
   set +m
 }
@@ -211,7 +214,7 @@ migrate_invoicing() {
 
 cmd_up() {
   check_repositories
-  mkdir -p "$LOG_DIR" "$PID_DIR"
+  mkdir -p "$LOG_DIR" "$PID_DIR" "$TMP_DIR"
   if ! docker ps --format '{{.Names}}' | grep -x api > /dev/null; then
     local taken
     taken="$(listener 3000)"
@@ -287,7 +290,7 @@ cmd_restart() {
   local name="${1:-}"
   [[ -n "$name" ]] || fail "restart <service>"
   if is_process "$name"; then
-    mkdir -p "$LOG_DIR" "$PID_DIR"
+    mkdir -p "$LOG_DIR" "$PID_DIR" "$TMP_DIR"
     stop_process "$name"
     start_process_of "$name"
     return
@@ -347,7 +350,7 @@ cmd_reset() {
   environment="$(core_setting ENVIRONMENT)"
   [[ "$environment" == local ]] || fail "faclab-core's ENVIRONMENT is '${environment:-unset}', not local: refused"
   confirm_reset
-  mkdir -p "$LOG_DIR" "$PID_DIR"
+  mkdir -p "$LOG_DIR" "$PID_DIR" "$TMP_DIR"
 
   log "Starting the databases"
   infra_compose up -d invoicing-db
